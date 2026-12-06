@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 // Único punto del microservicio que llama a RabbitAdmin: los controllers no conocen la
@@ -31,7 +32,7 @@ public class RabbitAdminService {
 	}
 
 	public String crearCola(String nombre) {
-		exigirNoVacio(nombre, "queueName");
+		exigirNombreValido(nombre, "queueName");
 		return rabbitAdmin.declareQueue(new Queue(nombre, true));
 	}
 
@@ -61,7 +62,7 @@ public class RabbitAdminService {
 	}
 
 	public void crearExchange(String nombre, String tipo) {
-		exigirNoVacio(nombre, "exchangeName");
+		exigirNombreValido(nombre, "exchangeName");
 		exigirNoVacio(tipo, "type");
 		rabbitAdmin.declareExchange(construirExchange(nombre, tipo));
 	}
@@ -75,9 +76,9 @@ public class RabbitAdminService {
 	}
 
 	public void crearBinding(String nombreCola, String nombreExchange, String routingKey) {
-		exigirNoVacio(nombreCola, "queueName");
-		exigirNoVacio(nombreExchange, "exchangeName");
-		exigirNoVacio(routingKey, "routingKey");
+		exigirNombreValido(nombreCola, "queueName");
+		exigirNombreValido(nombreExchange, "exchangeName");
+		exigirRoutingKeyValida(routingKey);
 		rabbitAdmin.declareBinding(construirBinding(nombreCola, nombreExchange, routingKey));
 	}
 
@@ -123,6 +124,33 @@ public class RabbitAdminService {
 	private void exigirNoVacio(String valor, String nombreParametro) {
 		if (valor == null || valor.isBlank()) {
 			throw new ParametroInvalidoException(nombreParametro + " es obligatorio");
+		}
+	}
+
+	// Nombre de cola/exchange de RabbitMQ: letras, dígitos y los símbolos . _ - :, hasta 255
+	// caracteres (mismo límite que impone el broker). Antes solo se validaba que no viniera
+	// vacío, lo que permitía crear recursos con espacios u otros caracteres que luego son
+	// difíciles de referenciar desde un cliente.
+	private static final Pattern NOMBRE_VALIDO = Pattern.compile("^[a-zA-Z0-9_.:-]{1,255}$");
+
+	private void exigirNombreValido(String valor, String nombreParametro) {
+		exigirNoVacio(valor, nombreParametro);
+		if (!NOMBRE_VALIDO.matcher(valor).matches()) {
+			throw new ParametroInvalidoException(nombreParametro
+					+ " solo puede contener letras, dígitos, '.', '_', '-' o ':' (máx. 255 caracteres): " + valor);
+		}
+	}
+
+	// La routing key admite además los comodines de un exchange topic ('*' y '#', p.ej.
+	// "email.*"), por lo que se valida con un charset más permisivo que el de nombres de
+	// cola/exchange.
+	private static final Pattern ROUTING_KEY_VALIDA = Pattern.compile("^[a-zA-Z0-9_.*#-]{1,255}$");
+
+	private void exigirRoutingKeyValida(String routingKey) {
+		exigirNoVacio(routingKey, "routingKey");
+		if (!ROUTING_KEY_VALIDA.matcher(routingKey).matches()) {
+			throw new ParametroInvalidoException(
+					"routingKey solo puede contener letras, dígitos, '.', '_', '-', '*' o '#' (máx. 255 caracteres): " + routingKey);
 		}
 	}
 
