@@ -1,0 +1,109 @@
+{
+	"info": {
+		"name": "BarrioDigital - RabbitMQ Admin (EP2/EP3)",
+		"description": "Coleccion lista para demo: colas, exchanges, bindings, metricas, y validacion de nombres/routing keys agregada en EP3.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{ "key": "baseUrl", "value": "http://13.223.237.146:8084" },
+		{ "key": "queueName", "value": "q.demo.postman" },
+		{ "key": "exchangeName", "value": "ex.demo.postman" },
+		{ "key": "routingKey", "value": "demo.*" }
+	],
+	"item": [
+		{
+			"name": "Colas",
+			"item": [
+				{
+					"name": "POST crear cola",
+					"request": { "method": "POST", "url": "{{baseUrl}}/api/rabbitmq/queues?queueName={{queueName}}" }
+				},
+				{
+					"name": "GET consultar cola (mensajes/consumidores)",
+					"request": { "method": "GET", "url": "{{baseUrl}}/api/rabbitmq/queues/{{queueName}}" }
+				},
+				{
+					"name": "POST purgar cola",
+					"request": { "method": "POST", "url": "{{baseUrl}}/api/rabbitmq/queues/{{queueName}}/purge" }
+				},
+				{
+					"name": "DELETE eliminar cola",
+					"request": { "method": "DELETE", "url": "{{baseUrl}}/api/rabbitmq/queues/{{queueName}}" }
+				},
+				{
+					"name": "DEMO validacion: POST crear cola con nombre invalido (espacio)",
+					"request": {
+						"method": "POST",
+						"url": "{{baseUrl}}/api/rabbitmq/queues?queueName=cola invalida",
+						"description": "Debe responder 400 con el mensaje de validacion de RabbitAdminService.exigirNombreValido (agregado EP3)."
+					}
+				}
+			]
+		},
+		{
+			"name": "Exchanges",
+			"item": [
+				{
+					"name": "POST crear exchange (topic)",
+					"request": { "method": "POST", "url": "{{baseUrl}}/api/rabbitmq/exchanges?exchangeName={{exchangeName}}&type=topic" }
+				},
+				{
+					"name": "DELETE eliminar exchange",
+					"request": { "method": "DELETE", "url": "{{baseUrl}}/api/rabbitmq/exchanges/{{exchangeName}}" }
+				},
+				{
+					"name": "DEMO validacion: POST crear exchange con nombre invalido (slash)",
+					"request": {
+						"method": "POST",
+						"url": "{{baseUrl}}/api/rabbitmq/exchanges?exchangeName=ex/invalido&type=topic",
+						"description": "Debe responder 400 (slash no permitido en el nombre)."
+					}
+				},
+				{
+					"name": "POST crear exchange con type invalido",
+					"request": {
+						"method": "POST",
+						"url": "{{baseUrl}}/api/rabbitmq/exchanges?exchangeName={{exchangeName}}&type=no-existe",
+						"description": "Debe responder 400 (type debe ser direct, topic, fanout o headers)."
+					}
+				}
+			]
+		},
+		{
+			"name": "Bindings",
+			"item": [
+				{
+					"name": "POST crear binding (routing key con wildcard topic)",
+					"request": {
+						"method": "POST",
+						"url": "{{baseUrl}}/api/rabbitmq/bindings?queueName={{queueName}}&exchangeName={{exchangeName}}&routingKey={{routingKey}}"
+					}
+				},
+				{
+					"name": "DELETE eliminar binding",
+					"request": {
+						"method": "DELETE",
+						"url": "{{baseUrl}}/api/rabbitmq/bindings?queueName={{queueName}}&exchangeName={{exchangeName}}&routingKey={{routingKey}}"
+					}
+				},
+				{
+					"name": "DEMO validacion: POST crear binding con routing key invalida (espacio)",
+					"request": {
+						"method": "POST",
+						"url": "{{baseUrl}}/api/rabbitmq/bindings?queueName={{queueName}}&exchangeName={{exchangeName}}&routingKey=demo invalido",
+						"description": "Debe responder 400 (espacio no permitido en la routing key)."
+					}
+				}
+			]
+		},
+		{
+			"name": "Metricas",
+			"item": [
+				{
+					"name": "GET metricas (colas principales + DLQ)",
+					"request": { "method": "GET", "url": "{{baseUrl}}/api/rabbitmq/metricas" }
+				}
+			]
+		}
+	]
+}
